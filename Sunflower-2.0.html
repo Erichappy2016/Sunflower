@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Sunflower</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Arial", sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #fff8e1;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .home-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fff8e1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            gap:10px;
+        }
+        .home-title {
+            font-size: 3rem;
+            color: #ffb300;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.15);
+        }
+        .home-seed {
+            font-size: 1.6rem;
+            color: #333;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        .save-box{
+            display:flex;
+            gap:8px;
+            margin-bottom:1rem;
+        }
+        .save-btn{
+            padding:6px 12px;
+            border:none;
+            border-radius:6px;
+            background:#ffd566;
+            cursor:pointer;
+        }
+        .save-btn.active{
+            background:#ffb300;
+        }
+        .start-btn {
+            padding: 1rem 2.5rem;
+            font-size: 1.5rem;
+            background: #ffb300;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+        .start-btn:hover {
+            transform: scale(1.05);
+            background: #ffa000;
+        }
+        .game-screen {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            background: #fffef0;
+        }
+        .info-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 32px;
+            height: 32px;
+            background: #222;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            font-weight: bold;
+        }
+        .timer {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.8rem;
+            color: #f00;
+            font-weight: bold;
+            display: none;
+            z-index:10;
+        }
+        .sunflower {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            z-index: 5;
+        }
+        .sunflower::before {
+            content: "🌻";
+            font-size: 4rem;
+        }
+        .player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #4CAF50;
+            border-radius: 50%;
+            display: none;
+            z-index: 6;
+        }
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            color: #ff3333;
+            font-weight: bold;
+            display: none;
+            z-index: 50;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+        .modal-content {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 320px;
+            max-width:90%;
+            max-height:85vh;
+            overflow-y:auto;
+        }
+        .rule-text{
+            color:#000;
+            text-align:left;
+            line-height:1.6;
+            margin:12px 0;
+            font-size:15px;
+        }
+        .check-line{
+            display:flex;
+            align-items:center;
+            gap:6px;
+            margin:10px 0;
+            justify-content:center;
+        }
+        .redeem-input {
+            width: 100%;
+            padding: 0.8rem;
+            margin: 1rem 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        .btn {
+            padding: 0.8rem 2rem;
+            background: #ffb300;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin:6px 4px;
+        }
+        .btn-danger{
+            background:#f44336;
+        }
+        .btn-success{
+            background:#4CAF50;
+        }
+        .admin-line{
+            margin:8px 0;
+            display:flex;
+            gap:6px;
+            flex-wrap:wrap;
+            justify-content:center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="modal" id="ruleModal">
+        <div class="modal-content">
+            <h3>游戏规则</h3>
+            <div class="rule-text">
+                1. 点击向日葵累计点击次数，点击满20次向日葵会开始追击你<br>
+                2. 追击模式持绡60秒，鼠标/手指控制绿色圆点躲避向日葵<br>
+                3. 坚持60秒未被抓到，胜利获得2颗瓜子；碰撞到向日葵直接失败<br>
+                4. 点击右上角i按钮打开兑换窗口，输入VIP666/VIP888/VIP999领取瓜子<br>
+                5. 页面上方存档按钮可切换存档，多份瓜子数据分开保存
+            </div>
+            <div class="check-line">
+                <input type="checkbox" id="tempCheck">
+                <label for="tempCheck">本次游玩不再弹出规则</label>
+            </div>
+            <button class="btn" id="ruleConfirm">确定</button>
+        </div>
+    </div>
+
+    <div class="modal" id="adminModal">
+        <div class="modal-content">
+            <h2>管理员后台</h2>
+            <div class="admin-line">
+                <input class="redeem-input" id="setSeedInput" placeholder="设置瓜子数量">
+                <button class="btn btn-success" id="setSeedBtn">确认设置</button>
+            </div>
+            <div class="admin-line">
+                <button class="btn" id="add100Seed">+100瓜子</button>
+                <button class="btn" id="clearSeed">清空当前存档瓜子</button>
+            </div>
+            <div class="admin-line">
+                <button class="btn btn-success" id="winNow">直接胜利</button>
+                <button class="btn btn-danger" id="loseNow">直接失败</button>
+            </div>
+            <div class="admin-line">
+                <label><input type="checkbox" id="godMode">无敌模式</label>
+            </div>
+            <div class="admin-line">
+                <button class="btn" id="speedSlow">追击减速</button>
+                <button class="btn" id="speedFast">追击加速</button>
+            </div>
+            <div class="admin-line">
+                <button class="btn btn-danger" id="resetAllSave">重置全部存档</button>
+            </div>
+            <button class="btn" id="closeAdmin">关闭后台</button>
+        </div>
+    </div>
+
+    <div class="home-screen" id="homeScreen">
+        <h1 class="home-title">Sunflower</h1>
+        <div class="save-box">
+            <button class="save-btn" data-save="0">存档1</button>
+            <button class="save-btn" data-save="1">存档2</button>
+            <button class="save-btn" data-save="2">存档3</button>
+        </div>
+        <div class="home-seed" id="homeSeed">瓜子: 0</div>
+        <button class="start-btn" id="startBtn">开始游戏</button>
+    </div>
+
+    <div class="game-screen" id="gameScreen">
+        <div class="info-btn" id="infoBtn">i</div>
+        <div class="timer" id="timer">60</div>
+        <div class="sunflower" id="sunflower"></div>
+        <div class="player" id="player"></div>
+        <div class="message" id="message"></div>
+    </div>
+
+    <div class="modal" id="infoModal">
+        <div class="modal-content">
+            <h3>兑换码入口</h3>
+            <input type="text" class="redeem-input" id="redeemInput" placeholder="输入神秘兑换码">
+            <button class="btn" id="redeemBtn">立即兑换</button>
+            <p style="margin-top:1rem;color:#888;font-size:0.9rem;">点击空白关闭</p>
+        </div>
+    </div>
+
+    <script>
+        let currentSaveIndex = 0;
+        let saveData = JSON.parse(localStorage.getItem("sunflowerSaves")) || [
+            {seeds:0},
+            {seeds:0},
+            {seeds:0}
+        ];
+        function saveAllData(){
+            localStorage.setItem("sunflowerSaves",JSON.stringify(saveData));
+        }
+        function loadCurrentSeed(){
+            return saveData[currentSaveIndex].seeds;
+        }
+        function setCurrentSeed(num){
+            saveData[currentSaveIndex].seeds = Math.max(0,num);
+            saveAllData();
+        }
+        
+        let redeemClickCount = 0;
+        let chaseSpeed = 3;
+        let isGodMode = false;
+        
+        let gameSeeds = loadCurrentSeed();
+        const GameState = (() => {
+            let clickCount = 0;
+            let isChasing = false;
+            let timerInterval = null;
+            return Object.freeze({
+                addSeeds(n) { 
+                    gameSeeds = Math.max(0, gameSeeds + n); 
+                    setCurrentSeed(gameSeeds);
+                    updateHomeSeedUI(); 
+                },
+                getSeeds() { return gameSeeds; },
+                setSeeds(n){
+                    gameSeeds = Math.max(0, n);
+                    setCurrentSeed(gameSeeds);
+                    updateHomeSeedUI();
+                },
+                addClick() { return ++clickCount; },
+                resetClick() { clickCount = 0; },
+                startChase() { isChasing = true; },
+                isChasing() { return isChasing; },
+                resetAll() {
+                    clickCount = 0;
+                    isChasing = false;
+                    clearInterval(timerInterval);
+                },
+                startCountdown(onTick, onEnd) {
+                    let time = 60;
+                    clearInterval(timerInterval);
+                    timerInterval = setInterval(() => {
+                        time--;
+                        onTick(time);
+                        if(time <= 0) {
+                            clearInterval(timerInterval);
+                            onEnd();
+                        }
+                    }, 1000);
+                }
+            });
+        })();
+        
+        const homeScreen = document.getElementById("homeScreen");
+        const gameScreen = document.getElementById("gameScreen");
+        const startBtn = document.getElementById("startBtn");
+        const homeSeed = document.getElementById("homeSeed");
+        const sunflower = document.getElementById("sunflower");
+        const player = document.getElementById("player");
+        const message = document.getElementById("message");
+        const timer = document.getElementById("timer");
+        const infoBtn = document.getElementById("infoBtn");
+        const infoModal = document.getElementById("infoModal");
+        const redeemInput = document.getElementById("redeemInput");
+        const redeemBtn = document.getElementById("redeemBtn");
+        const ruleModal = document.getElementById("ruleModal");
+        const ruleConfirm = document.getElementById("ruleConfirm");
+        const tempCheck = document.getElementById("tempCheck");
+        const saveBtns = document.querySelectorAll(".save-btn");
+        const adminModal = document.getElementById("adminModal");
+        const closeAdmin = document.getElementById("closeAdmin");
+        const setSeedInput = document.getElementById("setSeedInput");
+        const setSeedBtn = document.getElementById("setSeedBtn");
+        const add100Seed = document.getElementById("add100Seed");
+        const clearSeed = document.getElementById("clearSeed");
+        const winNow = document.getElementById("winNow");
+        const loseNow = document.getElementById("loseNow");
+        const godMode = document.getElementById("godMode");
+        const speedSlow = document.getElementById("speedSlow");
+        const speedFast = document.getElementById("speedFast");
+        const resetAllSave = document.getElementById("resetAllSave");
+        
+        function updateHomeSeedUI() {
+            gameSeeds = loadCurrentSeed();
+            homeSeed.textContent = `瓜子: ${gameSeeds}`;
+        }
+        
+        function refreshSaveBtnStyle(){
+            saveBtns.forEach(btn=>{
+                const idx = Number(btn.dataset.save);
+                if(idx === currentSaveIndex){
+                    btn.classList.add("active");
+                }else{
+                    btn.classList.remove("active");
+                }
+            })
+        }
+        
+        saveBtns.forEach(btn=>{
+            btn.onclick = ()=>{
+                currentSaveIndex = Number(btn.dataset.save);
+                refreshSaveBtnStyle();
+                updateHomeSeedUI();
+            }
+        })
+        
+        function checkCode(input) {
+            const c = input.trim().toUpperCase();
+            return ["VIP666","VIP888","VIP999","ADMIN999"].includes(c);
+        }
+        
+        function initSunflowerPos() {
+            sunflower.style.left = "50%";
+            sunflower.style.top = "50%";
+            sunflower.style.transform = "translate(-50%, -50%)";
+        }
+        
+        function triggerChase() {
+            GameState.startChase();
+            message.textContent = "你激怒我了";
+            message.style.display = "block";
+            player.style.display = "block";
+            timer.style.display = "block";
+            GameState.startCountdown(
+                (t) => { timer.textContent = t; },
+                () => winGame()
+            );
+            const chaseLoop = setInterval(() => {
+                if(!GameState.isChasing()) { clearInterval(chaseLoop); return; }
+                const sRect = sunflower.getBoundingClientRect();
+                const pRect = player.getBoundingClientRect();
+                const sx = sRect.left + sRect.width / 2;
+                const sy = sRect.top + sRect.height / 2;
+                const px = pRect.left + pRect.width / 2;
+                const py = pRect.top + pRect.height / 2;
+                const dx = px - sx;
+                const dy = py - sy;
+                const dist = Math.hypot(dx, dy);
+                if(dist > 10) {
+                    sunflower.style.left = (sRect.left + (dx / dist) * chaseSpeed) + "px";
+                    sunflower.style.top = (sRect.top + (dy / dist) * chaseSpeed) + "px";
+                    sunflower.style.transform = "none";
+                }
+                // 修复碰撞判定，距离阈值放大，正常触发失败
+                if (!isGodMode && dist < 70) {
+                    loseGame();
+                    clearInterval(chaseLoop);
+                }
+            }, 30);
+        }
+        
+        function winGame() {
+            GameState.addSeeds(2);
+            message.textContent = "游戏胜利！获得2颗瓜子";
+            endGame();
+        }
+        function loseGame() {
+            message.textContent = "被向日葵抓到了！";
+            endGame();
+        }
+        function endGame() {
+            GameState.resetAll();
+            setTimeout(()=>{
+                message.style.display = "none";
+                player.style.display = "none";
+                timer.style.display = "none";
+                initSunflowerPos();
+                homeScreen.style.display = "flex";
+                gameScreen.style.display = "none";
+            }, 2000);
+        }
+        
+        ruleConfirm.onclick = ()=>{
+            if(!tempCheck.checked){
+                alert("请勾选【本次游玩不再弹出规则】才能继续");
+                return;
+            }
+            ruleModal.style.display = "none";
+            homeScreen.style.display = "none";
+            gameScreen.style.display = "block";
+            initSunflowerPos();
+            GameState.resetClick();
+        }
+        
+        startBtn.onclick = () => {
+            ruleModal.style.display = "flex";
+        };
+        
+        sunflower.onclick = () => {
+            if(GameState.isChasing()) return;
+            let cnt = GameState.addClick();
+            if(cnt >= 20) {
+                triggerChase();
+            } else {
+                sunflower.style.transform = "translate(-50%, -50%) scale(1.1)";
+                setTimeout(()=>{
+                    sunflower.style.transform = "translate(-50%, -50%) scale(1)";
+                },200);
+            }
+        };
+        
+        document.onmousemove = (e) => {
+            if(!GameState.isChasing()) return;
+            player.style.left = (e.clientX - 20) + "px";
+            player.style.top = (e.clientY - 20) + "px";
+        };
+        
+        document.addEventListener("touchmove",(e)=>{
+            if(!GameState.isChasing()) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            player.style.left = (touch.clientX - 20) + "px";
+            player.style.top = (touch.clientY - 20) + "px";
+        },{passive:false})
+        
+        infoBtn.onclick = () => {
+            infoModal.style.display = "flex";
+            redeemInput.value = "";
+        };
+        infoModal.onclick = (e) => {
+            if(e.target === infoModal) {
+                infoModal.style.display = "none";
+                redeemClickCount = 0;
+            }
+        };
+        
+        redeemBtn.onclick = () => {
+            redeemClickCount += 1;
+            if(redeemClickCount >= 5){
+                adminModal.style.display = "flex";
+                redeemClickCount = 0;
+                return;
+            }
+            const inputVal = redeemInput.value.trim().toUpperCase();
+            if(checkCode(inputVal)){
+                if(inputVal === "ADMIN999"){
+                    GameState.addSeeds(50);
+                    alert("管理员兑换码！获得50瓜子");
+                }else{
+                    GameState.addSeeds(10);
+                    alert("兑换成功！获得10颗瓜子");
+                }
+                infoModal.style.display = "none";
+                redeemClickCount = 0;
+            }else{
+                alert("兑换码无效");
+            }
+        };
+        
+        closeAdmin.onclick = ()=>adminModal.style.display = "none";
+        setSeedBtn.onclick = ()=>{
+            const num = Number(setSeedInput.value);
+            if(!isNaN(num) && num >= 0){
+                GameState.setSeeds(num);
+                alert("瓜子设置成功！");
+                setSeedInput.value = "";
+            }else{
+                alert("请输入有效数字");
+            }
+        }
+        add100Seed.onclick = ()=>{
+            GameState.addSeeds(100);
+            alert("当前存档 +100 瓜子");
+        }
+        clearSeed.onclick = ()=>{
+            GameState.setSeeds(0);
+            alert("当前存档瓜子已清空");
+        }
+        winNow.onclick = ()=>{
+            if(!GameState.isChasing()) return alert("请先进入追击模式！");
+            winGame();
+            adminModal.style.display = "none";
+        }
+        loseNow.onclick = ()=>{
+            if(!GameState.isChasing()) return alert("请先进入追击模式！");
+            loseGame();
+            adminModal.style.display = "none";
+        }
+        godMode.onchange = ()=>{
+            isGodMode = godMode.checked;
+            alert(isGodMode ? "无敌模式开启，不会被抓到" : "无敌关闭");
+        }
+        speedSlow.onclick = ()=>{
+            chaseSpeed = 1.5;
+            alert("向日葵追击速度降低");
+        }
+        speedFast.onclick = ()=>{
+            chaseSpeed = 6;
+            alert("向日葵追击速度加快");
+        }
+        resetAllSave.onclick = ()=>{
+            if(confirm("确定清空全部3个存档？数据无法恢复！")){
+                saveData = [{seeds:0},{seeds:0},{seeds:0}];
+                saveAllData();
+                updateHomeSeedUI();
+                refreshSaveBtnStyle();
+                alert("所有存档已重置完毕");
+            }
+        }
+        
+        document.addEventListener("contextmenu", e=>e.preventDefault());
+        if(window.self !== window.top) window.top.location.href = window.self.location.href;
+        
+        refreshSaveBtnStyle();
+        updateHomeSeedUI();
+    </script>
+</body>
+
+</html>
