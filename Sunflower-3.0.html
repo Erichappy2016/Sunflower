@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sunflower 双货币加密存档完整版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Arial", sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #fff8e1;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .home-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fff8e1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            gap: 12px;
+        }
+        .home-title {
+            font-size: 3rem;
+            color: #ffb300;
+            margin-bottom: 0.3rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.15);
+        }
+        .home-seed, .home-sunCoin {
+            font-size: 1.6rem;
+            color: #333;
+            font-weight: bold;
+        }
+        .start-btn,.export-btn,.import-btn {
+            padding: 0.9rem 2.2rem;
+            font-size: 1.3rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            margin-top:6px;
+        }
+        .start-btn {background: #ffb300;color: #fff;}
+        .export-btn {background: #2196F3;color: #fff;}
+        .import-btn {background: #ff7d00;color: #fff;}
+        .game-screen {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            background: #fffef0;
+        }
+        .info-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 32px;
+            height: 32px;
+            background: #222;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            font-weight: bold;
+        }
+        .timer {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.8rem;
+            color: #f00;
+            font-weight: bold;
+            display: none;
+            z-index:10;
+        }
+        .sunflower {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            z-index: 5;
+        }
+        .sunflower::before {
+            content: "🌻";
+            font-size: 4rem;
+        }
+        .player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #4CAF50;
+            border-radius: 50%;
+            display: none;
+            z-index: 6;
+        }
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            color: #ff3333;
+            font-weight: bold;
+            display: none;
+            z-index: 50;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+        .modal-content {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 320px;
+        }
+        .redeem-input {
+            width: 100%;
+            padding: 0.8rem;
+            margin: 1rem 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        .redeem-btn {
+            padding: 0.8rem 2rem;
+            background: #ffb300;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        #fileInput {display: none;}
+    </style>
+</head>
+
+<body>
+    <input type="file" id="fileInput" accept=".txt">
+    <div class="home-screen" id="homeScreen">
+        <h1 class="home-title">Sunflower</h1>
+        <div class="home-seed" id="homeSeed">瓜子: 0</div>
+        <div class="home-sunCoin" id="homeSunCoin">太阳币: 0</div>
+        <button class="start-btn" id="startBtn">开始游戏</button>
+        <button class="export-btn" id="exportBtn">导出当前存档txt</button>
+        <button class="import-btn" id="importBtn">导入存档txt文件</button>
+    </div>
+    <div class="game-screen" id="gameScreen">
+        <div class="info-btn" id="infoBtn">i</div>
+        <div class="timer" id="timer">60</div>
+        <div class="sunflower" id="sunflower"></div>
+        <div class="player" id="player"></div>
+        <div class="message" id="message"></div>
+    </div>
+    <div class="modal" id="infoModal">
+        <div class="modal-content">
+            <h3>兑换码入口</h3>
+            <input type="text" class="redeem-input" id="redeemInput" placeholder="输入神秘兑换码">
+            <button class="redeem-btn" id="redeemBtn">立即兑换</button>
+            <p style="margin-top:1rem;color:#888;font-size:0.9rem;">点击空白关闭</p>
+        </div>
+    </div>
+
+    <script>
+        // ========== 加密安全核心（防篡改、防破解，HTML内置保护） ==========
+        const SECRET_KEY = "SF2026LOCKSUN9987";
+        const FILE_SIGN = "SUNFLOWER_SAVE_V2_DO_NOT_EDIT";
+        function simpleHash(str) {
+            let hash = 5381;
+            for(let i=0;i<str.length;i++){
+                hash = ((hash << 5) + hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return hash.toString(16);
+        }
+        function encrypt(text) {
+            let res = "";
+            for(let i=0;i<text.length;i++){
+                let k = SECRET_KEY.charCodeAt(i % SECRET_KEY.length);
+                res += String.fromCharCode(text.charCodeAt(i) ^ k);
+            }
+            return btoa(res);
+        }
+        function decrypt(encodeStr) {
+            try{
+                let raw = atob(encodeStr);
+                let res = "";
+                for(let i=0;i<raw.length;i++){
+                    let k = SECRET_KEY.charCodeAt(i % SECRET_KEY.length);
+                    res += String.fromCharCode(raw.charCodeAt(i) ^ k);
+                }
+                return res;
+            }catch(e){
+                return null;
+            }
+        }
+        
+        // ========== 游戏状态（新增太阳币，原有变量全部保留） ==========
+        const GameState = (() => {
+            let seeds = 0;
+            let sunCoin = 0;
+            let clickCount = 0;
+            let isChasing = false;
+            let timerInterval = null;
+            return Object.freeze({
+                addSeeds(n) { 
+                    seeds = Math.max(0, seeds + n); 
+                    updateAllUI(); 
+                    saveLocalData();
+                },
+                addSunCoin(n) {
+                    sunCoin = Math.max(0, sunCoin + n);
+                    updateAllUI();
+                    saveLocalData();
+                },
+                setAllResource(s, sc) {
+                    seeds = Math.max(0, s);
+                    sunCoin = Math.max(0, sc);
+                    updateAllUI();
+                    saveLocalData();
+                },
+                getSeeds() { return seeds; },
+                getSunCoin() { return sunCoin; },
+                addClick() { return ++clickCount; },
+                resetClick() { clickCount = 0; },
+                startChase() { isChasing = true; },
+                isChasing() { return isChasing; },
+                resetAll() {
+                    clickCount = 0;
+                    isChasing = false;
+                    clearInterval(timerInterval);
+                },
+                startCountdown(onTick, onEnd) {
+                    let time = 60;
+                    clearInterval(timerInterval);
+                    timerInterval = setInterval(() => {
+                        time--;
+                        onTick(time);
+                        if(time <= 0) {
+                            clearInterval(timerInterval);
+                            onEnd();
+                        }
+                    }, 1000);
+                }
+            });
+        })();
+        
+        // DOM元素
+        const homeScreen = document.getElementById("homeScreen");
+        const gameScreen = document.getElementById("gameScreen");
+        const startBtn = document.getElementById("startBtn");
+        const homeSeed = document.getElementById("homeSeed");
+        const homeSunCoin = document.getElementById("homeSunCoin");
+        const sunflower = document.getElementById("sunflower");
+        const player = document.getElementById("player");
+        const message = document.getElementById("message");
+        const timer = document.getElementById("timer");
+        const infoBtn = document.getElementById("infoBtn");
+        const infoModal = document.getElementById("infoModal");
+        const redeemInput = document.getElementById("redeemInput");
+        const redeemBtn = document.getElementById("redeemBtn");
+        const fileInput = document.getElementById("fileInput");
+        const exportBtn = document.getElementById("exportBtn");
+        const importBtn = document.getElementById("importBtn");
+        
+        // 双货币UI更新
+        function updateAllUI() {
+            homeSeed.textContent = `瓜子: ${GameState.getSeeds()}`;
+            homeSunCoin.textContent = `太阳币: ${GameState.getSunCoin()}`;
+        }
+        // 本地持久存档
+        function saveLocalData() {
+            const data = {
+                seeds: GameState.getSeeds(),
+                sunCoin: GameState.getSunCoin()
+            };
+            localStorage.setItem("sunflowerData", JSON.stringify(data));
+        }
+        function loadLocalData() {
+            const raw = localStorage.getItem("sunflowerData");
+            if(raw) {
+                const d = JSON.parse(raw);
+                GameState.setAllResource(d.seeds, d.sunCoin);
+            }
+        }
+        
+        // 导出加密TXT存档
+        exportBtn.onclick = function(){
+            const saveRaw = {
+                sign: FILE_SIGN,
+                time: Date.now(),
+                seeds: GameState.getSeeds(),
+                sunCoin: GameState.getSunCoin()
+            };
+            const jsonStr = JSON.stringify(saveRaw);
+            const hashMark = simpleHash(jsonStr);
+            const packData = {
+                cipher: encrypt(jsonStr),
+                hash: hashMark
+            };
+            const fileText = JSON.stringify(packData);
+            const blob = new Blob([fileText], {type:"text/plain"});
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "向日葵存档.txt";
+            a.click();
+            URL.revokeObjectURL(a.href);
+            alert("普通存档txt已导出，仅包含你当前资源");
+        }
+        // 导入TXT存档校验解密
+        importBtn.onclick = function(){
+            fileInput.click();
+        }
+        fileInput.onchange = function(e){
+            const f = e.target.files[0];
+            if(!f) return;
+            const reader = new FileReader();
+            reader.onload = function(ev){
+                try{
+                    const fileText = ev.target.result;
+                    const pack = JSON.parse(fileText);
+                    // 第一层校验：必须存在加密文本和哈希
+                    if(!pack.cipher || !pack.hash) throw new Error("文件格式损坏");
+                    const decryptStr = decrypt(pack.cipher);
+                    if(!decryptStr) throw new Error("解密失败，密钥不匹配");
+                    const saveData = JSON.parse(decryptStr);
+                    // 第二层校验：文件专属签名
+                    if(saveData.sign !== FILE_SIGN) throw new Error("非合法存档文件");
+                    // 第三层哈希防篡改校验
+                    const realHash = simpleHash(JSON.stringify({
+                        sign: saveData.sign,
+                        time: saveData.time,
+                        seeds: saveData.seeds,
+                        sunCoin: saveData.sunCoin
+                    }));
+                    if(realHash !== pack.hash) throw new Error("存档已被篡改，禁止导入");
+                    // 校验全部通过，加载资源
+                    GameState.setAllResource(saveData.seeds, saveData.sunCoin);
+                    alert("存档导入成功！资源已更新");
+                }catch(err){
+                    alert("导入失败："+err.message+"\n手动修改TXT会直接失效");
+                }
+                fileInput.value = "";
+            }
+            reader.readAsText(f);
+        }
+        
+        // 兑换码逻辑（保留原版）
+        function checkCode(input) {
+            const c = input.trim().toUpperCase();
+            return ["VIP666","VIP888","VIP999"].includes(c);
+        }
+        // 向日葵初始居中
+        function initSunflowerPos() {
+            sunflower.style.left = "50%";
+            sunflower.style.top = "50%";
+            sunflower.style.transform = "translate(-50%, -50%)";
+        }
+        // 追击逻辑（完整保留原版，无删减）
+        function triggerChase() {
+            GameState.startChase();
+            message.textContent = "你激怒我了";
+            message.style.display = "block";
+            player.style.display = "block";
+            timer.style.display = "block";
+            GameState.startCountdown(
+                (t) => { timer.textContent = t; },
+                () => winGame()
+            );
+            const chaseSpeed = 3;
+            const chaseLoop = setInterval(() => {
+                if(!GameState.isChasing()) { clearInterval(chaseLoop); return; }
+                const sRect = sunflower.getBoundingClientRect();
+                const pRect = player.getBoundingClientRect();
+                let sx = sRect.left + sRect.width/2;
+                let sy = sRect.top + sRect.height/2;
+                let px = pRect.left + pRect.width/2;
+                let py = pRect.top + pRect.height/2;
+                let dx = px - sx;
+                let dy = py - sy;
+                let dist = Math.hypot(dx, dy);
+                if(dist > 10) {
+                    sunflower.style.left = sRect.left + (dx/dist)*chaseSpeed + "px";
+                    sunflower.style.top = sRect.top + (dy/dist)*chaseSpeed + "px";
+                    sunflower.style.transform = "none";
+                }
+                if(dist < 60) {
+                    loseGame();
+                    clearInterval(chaseLoop);
+                }
+            }, 30);
+        }
+        // 胜利：新增奖励5瓜子+2太阳币（原版胜利逻辑完整保留）
+        function winGame() {
+            GameState.addSeeds(5);
+            GameState.addSunCoin(2);
+            message.textContent = "游戏胜利！获得5颗瓜子、2颗太阳币";
+            endGame();
+        }
+        function loseGame() {
+            message.textContent = "被向日葵抓到了！";
+            endGame();
+        }
+        function endGame() {
+            GameState.resetAll();
+            setTimeout(()=>{
+                message.style.display = "none";
+                player.style.display = "none";
+                timer.style.display = "none";
+                initSunflowerPos();
+                homeScreen.style.display = "flex";
+                gameScreen.style.display = "none";
+            }, 2000);
+        }
+        // 开始游戏按钮
+        startBtn.onclick = () => {
+            homeScreen.style.display = "none";
+            gameScreen.style.display = "block";
+            initSunflowerPos();
+            GameState.resetClick();
+        };
+        // 点击向日葵计数（原版完整保留）
+        sunflower.onclick = () => {
+            if(GameState.isChasing()) return;
+            let cnt = GameState.addClick();
+            if(cnt >= 20) {
+                triggerChase();
+            } else {
+                sunflower.style.transform = "translate(-50%, -50%) scale(1.1)";
+                setTimeout(()=>{
+                    sunflower.style.transform = "translate(-50%, -50%) scale(1)";
+                },200);
+            }
+        };
+        // 鼠标+触屏双移动适配（完整保留）
+        function movePlayer(x,y){
+            if(!GameState.isChasing()) return;
+            player.style.left = (x - 20) + "px";
+            player.style.top = (y - 20) + "px";
+        }
+        document.onmousemove = (e) => movePlayer(e.clientX, e.clientY);
+        document.ontouchmove = (e) => {
+            e.preventDefault();
+            const t = e.touches[0];
+            movePlayer(t.clientX, t.clientY);
+        }
+        // 兑换弹窗（原版完整保留）
+        infoBtn.onclick = () => {
+            infoModal.style.display = "flex";
+            redeemInput.value = "";
+        };
+        infoModal.onclick = (e) => {
+            if(e.target === infoModal) infoModal.style.display = "none";
+        };
+        redeemBtn.onclick = () => {
+            if(checkCode(redeemInput.value)){
+                GameState.addSeeds(10);
+                alert("兑换成功！获得10颗瓜子");
+                infoModal.style.display = "none";
+            }else{
+                alert("兑换码无效");
+            }
+        };
+        // 基础页面安全防护
+        document.addEventListener("contextmenu", e=>e.preventDefault());
+        if(window.self !== window.top) window.top.location.href = window.self.location.href;
+        // 页面加载读取本地存档
+        loadLocalData();
+    </script>
+</body>
+
+</html>
