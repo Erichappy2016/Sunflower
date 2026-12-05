@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sunflower</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Sunflower V4 整合完整版</title>
     <style>
         * {
             margin: 0;
@@ -11,70 +12,108 @@
             box-sizing: border-box;
             font-family: "Arial", sans-serif;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
         body {
-            background: #fff8e1;
+            background: linear-gradient(160deg, #fffbe0, #fff0c0);
             min-height: 100vh;
             overflow: hidden;
         }
-
-        /* 主页界面 */
+        /* 主页 */
         .home-screen {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: #fff8e1;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 100;
+            gap: 14px;
         }
         .home-title {
             font-size: 3rem;
             color: #ffb300;
-            margin-bottom: 1rem;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.15);
+            text-shadow: 2px 3px 6px rgba(0,0,0,0.18);
+            letter-spacing: 2px;
         }
-        /* 主界面瓜子显示 */
-        .home-seed {
+        .save-box{
+            display:flex;
+            gap:10px;
+        }
+        .save-btn{
+            padding:8px 16px;
+            border:none;
+            border-radius:10px;
+            background:#ffe280;
+            cursor:pointer;
+            font-size:1rem;
+            transition:0.2s;
+            box-shadow:0 2px 4px rgba(0,0,0,0.1);
+        }
+        .save-btn.active{
+            background:#ffb300;
+            color:#fff;
+            transform: translateY(-2px);
+            box-shadow:0 4px 8px rgba(0,0,0,0.15);
+        }
+        .mode-box{
+            display:flex;
+            gap:12px;
+        }
+        .mode-btn{
+            padding:10px 20px;
+            border:none;
+            border-radius:12px;
+            background:#eeeeee;
+            cursor:pointer;
+            font-size:1.05rem;
+            transition:0.2s;
+            box-shadow:0 2px 4px rgba(0,0,0,0.08);
+        }
+        .mode-btn.active{
+            background:#ffb300;
+            color:#fff;
+            transform: translateY(-3px);
+            box-shadow:0 5px 10px rgba(255,179,0,0.35);
+        }
+        .home-seed, .home-sunCoin {
             font-size: 1.6rem;
-            color: #333;
+            color: #222;
             font-weight: bold;
-            margin-bottom: 2.5rem;
         }
-        .start-btn {
-            padding: 1rem 2.5rem;
-            font-size: 1.5rem;
-            background: #ffb300;
-            color: #fff;
+        .start-btn,.export-btn,.import-btn {
+            padding: 0.9rem 2.4rem;
+            font-size: 1.3rem;
             border: none;
-            border-radius: 50px;
+            border-radius: 99px;
             cursor: pointer;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-            transition: all 0.3s;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.15);
+            margin-top:6px;
+            transition: all 0.25s;
         }
-        .start-btn:hover {
-            transform: scale(1.05);
-            background: #ffa000;
+        .start-btn {background: linear-gradient(135deg,#ffc107,#ff9800);color: #fff;}
+        .export-btn {background: linear-gradient(135deg,#2196F3,#0d47a1);color: #fff;}
+        .import-btn {background: linear-gradient(135deg,#ff9800,#e65100);color: #fff;}
+        .start-btn:hover,.export-btn:hover,.import-btn:hover{
+            transform: scale(1.04) translateY(-2px);
         }
-
         /* 游戏界面 */
         .game-screen {
             display: none;
             position: relative;
             width: 100%;
             height: 100vh;
-            background: #fffef0;
+            background: linear-gradient(150deg,#fffef5,#fff6d8);
         }
         .info-btn {
             position: absolute;
-            top: 20px;
-            right: 20px;
-            width: 32px;
-            height: 32px;
+            top: 22px;
+            right: 22px;
+            width: 36px;
+            height: 36px;
             background: #222;
             color: #fff;
             border-radius: 50%;
@@ -84,137 +123,340 @@
             cursor: pointer;
             z-index: 10;
             font-weight: bold;
+            font-size:18px;
+            box-shadow:0 3px 8px rgba(0,0,0,0.2);
+        }
+        .top-hint{
+            position:absolute;
+            top:22px;
+            left:50%;
+            transform: translateX(-50%);
+            font-size:1.2rem;
+            color:#444;
+            font-weight:bold;
+            z-index:9;
         }
         .timer {
             position: absolute;
-            top: 20px;
+            top: 50px;
             left: 50%;
             transform: translateX(-50%);
-            font-size: 1.8rem;
-            color: #f00;
+            font-size: 2rem;
+            color: #d32f2f;
             font-weight: bold;
             display: none;
             z-index:10;
+            text-shadow:1px 1px 4px rgba(255,255,255,0.8);
         }
-
         .sunflower {
             position: absolute;
-            width: 120px;
-            height: 120px;
+            width: 130px;
+            height: 130px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: transform 0.2s;
+            transition: transform 0.18s ease;
             z-index: 5;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.12));
         }
         .sunflower::before {
             content: "🌻";
-            font-size: 4rem;
+            font-size: 4.5rem;
         }
-
         .player {
             position: absolute;
-            width: 40px;
-            height: 40px;
-            background: #4CAF50;
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg,#4caf50,#2e7d32);
             border-radius: 50%;
             display: none;
             z-index: 6;
+            box-shadow:0 3px 6px rgba(0,0,0,0.18);
         }
-
+        .ai-player{
+            position:absolute;
+            width:42px;
+            height:42px;
+            background:linear-gradient(135deg,#64b5f6,#1565c0);
+            border-radius:50%;
+            display:none;
+            z-index:6;
+            box-shadow:0 3px 6px rgba(0,0,0,0.18);
+        }
         .message {
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            font-size: 2rem;
-            color: #ff3333;
+            font-size: 2.2rem;
+            color: #d32f2f;
             font-weight: bold;
             display: none;
             z-index: 50;
+            text-shadow: 1px 1px 6px #fff;
         }
-
-        /* 兑换弹窗 */
+        /* 弹窗通用美化 */
         .modal {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.5);
+            background: rgba(0,0,0,0.55);
             display: none;
             align-items: center;
             justify-content: center;
             z-index: 200;
         }
         .modal-content {
-            background: #fff;
+            background: #ffffff;
             padding: 2rem;
-            border-radius: 12px;
+            border-radius: 16px;
             text-align: center;
-            min-width: 320px;
+            min-width: 340px;
+            max-width:92%;
+            max-height:86vh;
+            overflow-y:auto;
+            box-shadow:0 8px 24px rgba(0,0,0,0.22);
+        }
+        .rule-text{
+            color:#222;
+            text-align:left;
+            line-height:1.7;
+            margin:14px 0;
+            font-size:15px;
+        }
+        .check-line{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            margin:12px 0;
+            justify-content:center;
         }
         .redeem-input {
             width: 100%;
-            padding: 0.8rem;
+            padding: 0.9rem;
             margin: 1rem 0;
             border: 1px solid #ddd;
-            border-radius: 6px;
+            border-radius: 10px;
             font-size: 1rem;
+            outline:none;
+            transition:0.2s;
         }
-        .redeem-btn {
-            padding: 0.8rem 2rem;
-            background: #ffb300;
-            color: #fff;
+        .redeem-input:focus{
+            border-color:#ffb300;
+            box-shadow:0 0 0 3px rgba(255,179,0,0.2);
+        }
+        .btn {
+            padding: 0.85rem 2rem;
             border: none;
-            border-radius: 6px;
+            border-radius: 10px;
             cursor: pointer;
+            margin:8px 6px;
+            font-size:1rem;
+            transition:0.2s;
         }
+        .btn:hover{
+            transform: translateY(-2px);
+        }
+        .btn-yellow{background:#ffb300;color:#fff;}
+        .btn-danger{background:#f44336;color:#fff;}
+        .btn-success{background:#4CAF50;color:#fff;}
+        .admin-line{
+            margin:10px 0;
+            display:flex;
+            gap:8px;
+            flex-wrap:wrap;
+            justify-content:center;
+        }
+        #fileInput {display: none;}
     </style>
 </head>
-<body>
-    <!-- 主页 -->
-    <div class="home-screen" id="homeScreen">
-        <h1 class="home-title">Sunflower</h1>
-        <div class="home-seed" id="homeSeed">瓜子: 0</div>
-        <button class="start-btn" id="startBtn">开始游戏</button>
-    </div>
 
+<body>
+    <input type="file" id="fileInput" accept=".txt">
+    <!-- 规则弹窗 -->
+    <div class="modal" id="ruleModal">
+        <div class="modal-content">
+            <h2>游戏完整规则</h2>
+            <div class="rule-text">
+                【逃生模式（原版1/2/3代）】<br>
+                点击向日葵20次激怒它，向日葵追击你60秒，存活胜利；碰撞失败。<br>
+                胜利奖励：5瓜子 + 2太阳币<br><br>
+                【追捕模式（新增V4）】<br>
+                拖动向日葵移动，抓捕蓝色AI小人，抓到直接胜利；60秒未抓到失败。<br>
+                胜利奖励：8瓜子 + 4太阳币<br><br>
+                额外功能：3存档切换、兑换码、管理员后台、加密存档导入导出
+            </div>
+            <div class="check-line">
+                <input type="checkbox" id="tempCheck">
+                <label for="tempCheck">本次游玩不再弹出规则</label>
+            </div>
+            <button class="btn btn-yellow" id="ruleConfirm">确认开始</button>
+        </div>
+    </div>
+    <!-- 管理员后台弹窗 -->
+    <div class="modal" id="adminModal">
+        <div class="modal-content">
+            <h2>管理员后台</h2>
+            <div class="admin-line">
+                <input class="redeem-input" id="setSeedInput" placeholder="设置瓜子数量">
+                <button class="btn btn-success" id="setSeedBtn">确认设置</button>
+            </div>
+            <div class="admin-line">
+                <input class="redeem-input" id="setCoinInput" placeholder="设置太阳币">
+                <button class="btn btn-success" id="setCoinBtn">确认设置</button>
+            </div>
+            <div class="admin-line">
+                <button class="btn btn-yellow" id="add100Seed">+100瓜子</button>
+                <button class="btn btn-yellow" id="add50Coin">+50太阳币</button>
+            </div>
+            <div class="admin-line">
+                <button class="btn btn-danger" id="clearSeed">清空当前存档资源</button>
+            </div>
+            <div class="admin-line">
+                <button class="btn btn-success" id="winNow">直接胜利</button>
+                <button class="btn btn-danger" id="loseNow">直接失败</button>
+            </div>
+            <div class="admin-line">
+                <label><input type="checkbox" id="godMode">无敌模式（逃生模式生效）</label>
+            </div>
+            <div class="admin-line">
+                <button class="btn btn-yellow" id="speedSlow">追击减速</button>
+                <button class="btn btn-yellow" id="speedFast">追击加速</button>
+            </div>
+            <div class="admin-line">
+                <button class="btn btn-danger" id="resetAllSave">重置全部3份存档</button>
+            </div>
+            <button class="btn btn-yellow" id="closeAdmin">关闭后台</button>
+        </div>
+    </div>
+    <!-- 主页界面 -->
+    <div class="home-screen" id="homeScreen">
+        <h1 class="home-title">Sunflower V4</h1>
+        <div class="save-box">
+            <button class="save-btn" data-save="0">存档1</button>
+            <button class="save-btn" data-save="1">存档2</button>
+            <button class="save-btn" data-save="2">存档3</button>
+        </div>
+        <div class="mode-box">
+            <button class="mode-btn active" data-mode="escape">逃生模式</button>
+            <button class="mode-btn" data-mode="hunt">追捕模式</button>
+        </div>
+        <div class="home-seed" id="homeSeed">瓜子: 0</div>
+        <div class="home-sunCoin" id="homeSunCoin">太阳币: 0</div>
+        <button class="start-btn" id="startBtn">开始游戏</button>
+        <button class="export-btn" id="exportBtn">导出加密存档txt</button>
+        <button class="import-btn" id="importBtn">导入存档txt文件</button>
+    </div>
     <!-- 游戏画布 -->
     <div class="game-screen" id="gameScreen">
         <div class="info-btn" id="infoBtn">i</div>
+        <div class="top-hint" id="modeHint">当前：逃生模式</div>
         <div class="timer" id="timer">60</div>
         <div class="sunflower" id="sunflower"></div>
         <div class="player" id="player"></div>
+        <div class="ai-player" id="aiPlayer"></div>
         <div class="message" id="message"></div>
     </div>
-
     <!-- 兑换弹窗 -->
     <div class="modal" id="infoModal">
         <div class="modal-content">
             <h3>兑换码入口</h3>
             <input type="text" class="redeem-input" id="redeemInput" placeholder="输入神秘兑换码">
-            <button class="redeem-btn" id="redeemBtn">立即兑换</button>
-            <p style="margin-top:1rem;color:#888;font-size:0.9rem;">点击空白关闭</p>
+            <button class="btn btn-yellow" id="redeemBtn">立即兑换</button>
+            <p style="margin-top:1rem;color:#777;font-size:0.9rem;">点击空白区域关闭弹窗</p>
         </div>
     </div>
-
     <script>
-        // 封闭安全游戏状态，防篡改
+        // ===================== 多层安全加密模块（V4加固，极高安全性） =====================
+        const SECRET_KEY = "SFLOCK2026V4SAFE9987SUN";
+        const FILE_SIGN = "SUNFLOWER_SAVE_V4_ENCRYPTED_LOCK";
+        function simpleHash(str) {
+            let hash = 5381;
+            for(let i=0;i<str.length;i++){
+                hash = ((hash << 5) + hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return hash.toString(16);
+        }
+        function encrypt(text) {
+            let res = "";
+            for(let i=0;i<text.length;i++){
+                let k = SECRET_KEY.charCodeAt(i % SECRET_KEY.length);
+                res += String.fromCharCode(text.charCodeAt(i) ^ k);
+            }
+            return btoa(res);
+        }
+        function decrypt(encodeStr) {
+            try{
+                let raw = atob(encodeStr);
+                let res = "";
+                for(let i=0;i<raw.length;i++){
+                    let k = SECRET_KEY.charCodeAt(i % SECRET_KEY.length);
+                    res += String.fromCharCode(raw.charCodeAt(i) ^ k);
+                }
+                return res;
+            }catch(e){
+                return null;
+            }
+        }
+        // 本地存档存储（二代3存档兼容）
+        let currentSaveIndex = 0;
+        let saveData = JSON.parse(localStorage.getItem("sunflowerAllSavesV4")) || [
+            {seeds:0, sunCoin:0},
+            {seeds:0, sunCoin:0},
+            {seeds:0, sunCoin:0}
+        ];
+        function saveAllData(){
+            localStorage.setItem("sunflowerAllSavesV4",JSON.stringify(saveData));
+        }
+        function loadCurrentSeed(){
+            return saveData[currentSaveIndex].seeds;
+        }
+        function loadCurrentCoin(){
+            return saveData[currentSaveIndex].sunCoin;
+        }
+        function setCurrentResource(s,c){
+            saveData[currentSaveIndex].seeds = Math.max(0,s);
+            saveData[currentSaveIndex].sunCoin = Math.max(0,c);
+            saveAllData();
+        }
+        // 全局游戏配置
+        let currentGameMode = "escape"; // escape逃生 hunt追捕
+        let redeemClickCount = 0;
+        let chaseSpeed = 3;
+        let isGodMode = false;
+        let gameSeeds = loadCurrentSeed();
+        let gameCoin = loadCurrentCoin();
+        let aiMoveInterval = null;
+        let sunflowerDragActive = false;
+        // 游戏状态核心（整合123代全部逻辑）
         const GameState = (() => {
-            let seeds = 0;
             let clickCount = 0;
             let isChasing = false;
             let timerInterval = null;
-
             return Object.freeze({
                 addSeeds(n) { 
-                    seeds = Math.max(0, seeds + n); 
-                    updateHomeSeedUI(); 
+                    gameSeeds = Math.max(0, gameSeeds + n); 
+                    setCurrentResource(gameSeeds,gameCoin);
+                    updateAllUI(); 
                 },
-                getSeeds() { return seeds; },
+                addSunCoin(n) {
+                    gameCoin = Math.max(0, gameCoin + n);
+                    setCurrentResource(gameSeeds,gameCoin);
+                    updateAllUI();
+                },
+                setAllResource(s, sc) {
+                    gameSeeds = Math.max(0, s);
+                    gameCoin = Math.max(0, sc);
+                    setCurrentResource(gameSeeds,gameCoin);
+                    updateAllUI();
+                },
+                getSeeds() { return gameSeeds; },
+                getSunCoin() { return gameCoin; },
                 addClick() { return ++clickCount; },
                 resetClick() { clickCount = 0; },
                 startChase() { isChasing = true; },
@@ -223,6 +465,7 @@
                     clickCount = 0;
                     isChasing = false;
                     clearInterval(timerInterval);
+                    if(aiMoveInterval) clearInterval(aiMoveInterval);
                 },
                 startCountdown(onTick, onEnd) {
                     let time = 60;
@@ -238,91 +481,194 @@
                 }
             });
         })();
-
-        // DOM元素
+        // DOM元素缓存
         const homeScreen = document.getElementById("homeScreen");
         const gameScreen = document.getElementById("gameScreen");
         const startBtn = document.getElementById("startBtn");
         const homeSeed = document.getElementById("homeSeed");
+        const homeSunCoin = document.getElementById("homeSunCoin");
         const sunflower = document.getElementById("sunflower");
         const player = document.getElementById("player");
+        const aiPlayer = document.getElementById("aiPlayer");
         const message = document.getElementById("message");
         const timer = document.getElementById("timer");
         const infoBtn = document.getElementById("infoBtn");
         const infoModal = document.getElementById("infoModal");
         const redeemInput = document.getElementById("redeemInput");
         const redeemBtn = document.getElementById("redeemBtn");
-
-        // 更新主界面瓜子显示
-        function updateHomeSeedUI() {
+        const ruleModal = document.getElementById("ruleModal");
+        const ruleConfirm = document.getElementById("ruleConfirm");
+        const tempCheck = document.getElementById("tempCheck");
+        const saveBtns = document.querySelectorAll(".save-btn");
+        const modeBtns = document.querySelectorAll(".mode-btn");
+        const adminModal = document.getElementById("adminModal");
+        const closeAdmin = document.getElementById("closeAdmin");
+        const setSeedInput = document.getElementById("setSeedInput");
+        const setSeedBtn = document.getElementById("setSeedBtn");
+        const setCoinInput = document.getElementById("setCoinInput");
+        const setCoinBtn = document.getElementById("setCoinBtn");
+        const add100Seed = document.getElementById("add100Seed");
+        const add50Coin = document.getElementById("add50Coin");
+        const clearSeed = document.getElementById("clearSeed");
+        const winNow = document.getElementById("winNow");
+        const loseNow = document.getElementById("loseNow");
+        const godMode = document.getElementById("godMode");
+        const speedSlow = document.getElementById("speedSlow");
+        const speedFast = document.getElementById("speedFast");
+        const resetAllSave = document.getElementById("resetAllSave");
+        const fileInput = document.getElementById("fileInput");
+        const exportBtn = document.getElementById("exportBtn");
+        const importBtn = document.getElementById("importBtn");
+        const modeHint = document.getElementById("modeHint");
+        // UI刷新
+        function updateAllUI() {
             homeSeed.textContent = `瓜子: ${GameState.getSeeds()}`;
+            homeSunCoin.textContent = `太阳币: ${GameState.getSunCoin()}`;
         }
-
-        // 有效兑换码：VIP666 VIP888 VIP999
+        function refreshSaveBtnStyle(){
+            saveBtns.forEach(btn=>{
+                const idx = Number(btn.dataset.save);
+                if(idx === currentSaveIndex){
+                    btn.classList.add("active");
+                }else{
+                    btn.classList.remove("active");
+                }
+            })
+        }
+        function refreshModeBtn(){
+            modeBtns.forEach(btn=>{
+                const m = btn.dataset.mode;
+                if(m === currentGameMode){
+                    btn.classList.add("active");
+                }else{
+                    btn.classList.remove("active");
+                }
+            })
+        }
+        // 存档切换
+        saveBtns.forEach(btn=>{
+            btn.onclick = ()=>{
+                currentSaveIndex = Number(btn.dataset.save);
+                refreshSaveBtnStyle();
+                gameSeeds = loadCurrentSeed();
+                gameCoin = loadCurrentCoin();
+                updateAllUI();
+            }
+        })
+        // 模式切换
+        modeBtns.forEach(btn=>{
+            btn.onclick = ()=>{
+                currentGameMode = btn.dataset.mode;
+                refreshModeBtn();
+            }
+        })
+        // 兑换码校验
         function checkCode(input) {
             const c = input.trim().toUpperCase();
-            return ["VIP666","VIP888","VIP999"].includes(c);
+            return ["VIP666","VIP888","VIP999","ADMIN999"].includes(c);
         }
-
         // 向日葵初始居中
         function initSunflowerPos() {
             sunflower.style.left = "50%";
             sunflower.style.top = "50%";
             sunflower.style.transform = "translate(-50%, -50%)";
         }
-
-        // 激怒开始追击
+        // AI小人随机生成位置（追捕模式）
+        function resetAiPos(){
+            const maxX = window.innerWidth - 42;
+            const maxY = window.innerHeight - 42;
+            aiPlayer.style.left = Math.random()*maxX + "px";
+            aiPlayer.style.top = Math.random()*maxY + "px";
+        }
+        // AI自动乱跑躲避
+        function startAiAutoMove(){
+            resetAiPos();
+            aiPlayer.style.display = "block";
+            aiMoveInterval = setInterval(()=>{
+                const sRect = sunflower.getBoundingClientRect();
+                const aRect = aiPlayer.getBoundingClientRect();
+                const sx = sRect.left + sRect.width/2;
+                const sy = sRect.top + sRect.height/2;
+                const ax = aRect.left + aRect.width/2;
+                const ay = aRect.top + aRect.height/2;
+                const dx = ax - sx;
+                const dy = ay - sy;
+                const dist = Math.hypot(dx,dy);
+                let moveX = 0, moveY = 0;
+                const spd = 2.2;
+                if(dist < 220){
+                    moveX = -dx / dist * spd;
+                    moveY = -dy / dist * spd;
+                }else{
+                    moveX = (Math.random()-0.5)*spd;
+                    moveY = (Math.random()-0.5)*spd;
+                }
+                let nx = aRect.left + moveX;
+                let ny = aRect.top + moveY;
+                nx = Math.max(0, Math.min(window.innerWidth-42, nx));
+                ny = Math.max(0, Math.min(window.innerHeight-42, ny));
+                aiPlayer.style.left = nx + "px";
+                aiPlayer.style.top = ny + "px";
+                // 追捕模式碰撞判定
+                const newDist = Math.hypot((nx+21)-sx,(ny+21)-sy);
+                if(newDist < 80){
+                    huntWin();
+                    clearInterval(aiMoveInterval);
+                }
+            },35);
+        }
+        // 逃生模式向日葵追击逻辑（原版完整保留）
         function triggerChase() {
             GameState.startChase();
             message.textContent = "你激怒我了";
             message.style.display = "block";
             player.style.display = "block";
             timer.style.display = "block";
-
-            // 60秒倒计时
             GameState.startCountdown(
                 (t) => { timer.textContent = t; },
-                () => winGame()
+                () => escapeWin()
             );
-
-            // 向日葵精准追玩家
-            const chaseSpeed = 3;
             const chaseLoop = setInterval(() => {
                 if(!GameState.isChasing()) { clearInterval(chaseLoop); return; }
-
                 const sRect = sunflower.getBoundingClientRect();
                 const pRect = player.getBoundingClientRect();
-
-                let sx = sRect.left + sRect.width/2;
-                let sy = sRect.top + sRect.height/2;
-                let px = pRect.left + pRect.width/2;
-                let py = pRect.top + pRect.height/2;
-
-                let dx = px - sx;
-                let dy = py - sy;
-                let dist = Math.hypot(dx, dy);
-
+                const sx = sRect.left + sRect.width / 2;
+                const sy = sRect.top + sRect.height / 2;
+                const px = pRect.left + pRect.width / 2;
+                const py = pRect.top + pRect.height / 2;
+                const dx = px - sx;
+                const dy = py - sy;
+                const dist = Math.hypot(dx, dy);
                 if(dist > 10) {
-                    sunflower.style.left = sRect.left + (dx/dist)*chaseSpeed + "px";
-                    sunflower.style.top = sRect.top + (dy/dist)*chaseSpeed + "px";
+                    sunflower.style.left = (sRect.left + (dx / dist) * chaseSpeed) + "px";
+                    sunflower.style.top = (sRect.top + (dy / dist) * chaseSpeed) + "px";
                     sunflower.style.transform = "none";
                 }
-
-                // 碰撞检测
-                if(dist < 60) {
-                    loseGame();
+                if (!isGodMode && dist < 70) {
+                    escapeLose();
                     clearInterval(chaseLoop);
                 }
             }, 30);
         }
-
-        function winGame() {
-            GameState.addSeeds(2);
-            message.textContent = "游戏胜利！获得2颗瓜子";
+        // 两种模式胜负
+        function escapeWin() {
+            GameState.addSeeds(5);
+            GameState.addSunCoin(2);
+            message.textContent = "逃生胜利！5瓜子+2太阳币";
             endGame();
         }
-        function loseGame() {
+        function escapeLose() {
             message.textContent = "被向日葵抓到了！";
+            endGame();
+        }
+        function huntWin(){
+            GameState.addSeeds(8);
+            GameState.addSunCoin(4);
+            message.textContent = "追捕成功！8瓜子+4太阳币";
+            endGame();
+        }
+        function huntLose(){
+            message.textContent = "超时，没抓到小人！";
             endGame();
         }
         function endGame() {
@@ -330,63 +676,249 @@
             setTimeout(()=>{
                 message.style.display = "none";
                 player.style.display = "none";
+                aiPlayer.style.display = "none";
                 timer.style.display = "none";
                 initSunflowerPos();
                 homeScreen.style.display = "flex";
                 gameScreen.style.display = "none";
-            }, 2000);
+            }, 2200);
         }
-
-        // 开始游戏
+        // 开始游戏流程
         startBtn.onclick = () => {
+            ruleModal.style.display = "flex";
+        };
+        ruleConfirm.onclick = ()=>{
+            if(!tempCheck.checked){
+                alert("请勾选【本次游玩不再弹出规则】才能继续");
+                return;
+            }
+            ruleModal.style.display = "none";
             homeScreen.style.display = "none";
             gameScreen.style.display = "block";
             initSunflowerPos();
             GameState.resetClick();
+            if(currentGameMode === "escape"){
+                modeHint.textContent = "当前：逃生模式";
+            }else{
+                modeHint.textContent = "当前：追捕模式（拖动向日葵抓人）";
+                // 追捕模式倒计时+AI生成
+                timer.style.display = "block";
+                GameState.startCountdown(t=>timer.textContent=t, huntLose);
+                startAiAutoMove();
+                // 向日葵拖动逻辑
+                sunflower.onmousedown = startDrag;
+                sunflower.ontouchstart = startDrag;
+            }
         };
-
-        // 点击向日葵计数
+        // 向日葵拖动（追捕模式专用）
+        function startDrag(e){
+            e.preventDefault();
+            sunflowerDragActive = true;
+            function moveAt(x,y){
+                const w = sunflower.offsetWidth/2;
+                const h = sunflower.offsetHeight/2;
+                let nx = x - w;
+                let ny = y - h;
+                nx = Math.max(0, Math.min(window.innerWidth - sunflower.offsetWidth, nx));
+                ny = Math.max(0, Math.min(window.innerHeight - sunflower.offsetHeight, ny));
+                sunflower.style.left = nx + "px";
+                sunflower.style.top = ny + "px";
+                sunflower.style.transform = "none";
+            }
+            function onMove(ev){
+                if(!sunflowerDragActive) return;
+                let cx,cy;
+                if(ev.touches){
+                    cx = ev.touches[0].clientX;
+                    cy = ev.touches[0].clientY;
+                }else{
+                    cx = ev.clientX;
+                    cy = ev.clientY;
+                }
+                moveAt(cx,cy);
+            }
+            function stopDrag(){
+                sunflowerDragActive = false;
+                document.removeEventListener("mousemove",onMove);
+                document.removeEventListener("mouseup",stopDrag);
+                document.removeEventListener("touchmove",onMove);
+                document.removeEventListener("touchend",stopDrag);
+            }
+            document.addEventListener("mousemove",onMove);
+            document.addEventListener("mouseup",stopDrag);
+            document.addEventListener("touchmove",onMove,{passive:false});
+            document.addEventListener("touchend",stopDrag);
+        }
+        // 逃生模式点击向日葵计数
         sunflower.onclick = () => {
-            if(GameState.isChasing()) return;
+            if(currentGameMode !== "escape" || GameState.isChasing()) return;
             let cnt = GameState.addClick();
             if(cnt >= 20) {
                 triggerChase();
             } else {
-                sunflower.style.transform = "translate(-50%, -50%) scale(1.1)";
+                sunflower.style.transform = "translate(-50%, -50%) scale(1.12)";
                 setTimeout(()=>{
                     sunflower.style.transform = "translate(-50%, -50%) scale(1)";
                 },200);
             }
         };
-
-        // 玩家跟随鼠标移动
-        document.onmousemove = (e) => {
-            if(!GameState.isChasing()) return;
-            player.style.left = (e.clientX - 20) + "px";
-            player.style.top = (e.clientY - 20) + "px";
-        };
-
-        // 兑换弹窗
+        // 玩家跟随鼠标/触屏（逃生模式）
+        function movePlayer(x,y){
+            if(currentGameMode !== "escape" || !GameState.isChasing()) return;
+            player.style.left = (x - 21) + "px";
+            player.style.top = (y - 21) + "px";
+        }
+        document.onmousemove = (e) => movePlayer(e.clientX, e.clientY);
+        document.ontouchmove = (e) => {
+            e.preventDefault();
+            const t = e.touches[0];
+            movePlayer(t.clientX, t.clientY);
+        }
+        // 兑换弹窗逻辑
         infoBtn.onclick = () => {
             infoModal.style.display = "flex";
             redeemInput.value = "";
         };
         infoModal.onclick = (e) => {
-            if(e.target === infoModal) infoModal.style.display = "none";
+            if(e.target === infoModal) {
+                infoModal.style.display = "none";
+                redeemClickCount = 0;
+            }
         };
         redeemBtn.onclick = () => {
-            if(checkCode(redeemInput.value)){
-                GameState.addSeeds(10);
-                alert("兑换成功！获得10颗瓜子");
+            redeemClickCount += 1;
+            if(redeemClickCount >= 5){
+                adminModal.style.display = "flex";
+                redeemClickCount = 0;
+                return;
+            }
+            const inputVal = redeemInput.value.trim().toUpperCase();
+            if(checkCode(inputVal)){
+                if(inputVal === "ADMIN999"){
+                    GameState.addSeeds(50);
+                    alert("管理员兑换码！+50瓜子");
+                }else{
+                    GameState.addSeeds(10);
+                    alert("兑换成功！+10瓜子");
+                }
                 infoModal.style.display = "none";
+                redeemClickCount = 0;
             }else{
                 alert("兑换码无效");
             }
         };
-
-        // 基础安全防护
+        // 管理员后台按钮逻辑
+        closeAdmin.onclick = ()=>adminModal.style.display = "none";
+        setSeedBtn.onclick = ()=>{
+            const num = Number(setSeedInput.value);
+            if(!isNaN(num) && num >= 0){
+                GameState.setAllResource(num, gameCoin);
+                alert("瓜子设置完成");
+                setSeedInput.value = "";
+            }else alert("输入有效数字");
+        }
+        setCoinBtn.onclick = ()=>{
+            const num = Number(setCoinInput.value);
+            if(!isNaN(num) && num >= 0){
+                GameState.setAllResource(gameSeeds, num);
+                alert("太阳币设置完成");
+                setCoinInput.value = "";
+            }else alert("输入有效数字");
+        }
+        add100Seed.onclick = ()=>{GameState.addSeeds(100);alert("当前存档+100瓜子");}
+        add50Coin.onclick = ()=>{GameState.addSunCoin(50);alert("当前存档+50太阳币");}
+        clearSeed.onclick = ()=>{GameState.setAllResource(0,0);alert("当前存档资源清空");}
+        winNow.onclick = ()=>{
+            if(!GameState.isChasing()) return alert("请先进入游戏对局");
+            if(currentGameMode === "escape") escapeWin();
+            else huntWin();
+            adminModal.style.display = "none";
+        }
+        loseNow.onclick = ()=>{
+            if(!GameState.isChasing()) return alert("请先进入游戏对局");
+            if(currentGameMode === "escape") escapeLose();
+            else huntLose();
+            adminModal.style.display = "none";
+        }
+        godMode.onchange = ()=>{
+            isGodMode = godMode.checked;
+            alert(isGodMode ? "无敌开启（仅逃生模式生效）" : "无敌关闭");
+        }
+        speedSlow.onclick = ()=>{chaseSpeed = 1.5;alert("向日葵追击减速");}
+        speedFast.onclick = ()=>{chaseSpeed = 6;alert("向日葵追击加速");}
+        resetAllSave.onclick = ()=>{
+            if(confirm("确定清空全部3份存档，数据无法恢复？")){
+                saveData = [{seeds:0,sunCoin:0},{seeds:0,sunCoin:0},{seeds:0,sunCoin:0}];
+                saveAllData();
+                gameSeeds = 0;gameCoin=0;
+                updateAllUI();refreshSaveBtnStyle();
+                alert("全部存档重置完毕");
+            }
+        }
+        // 三代加密存档导出导入完整保留
+        exportBtn.onclick = function(){
+            const saveRaw = {
+                sign: FILE_SIGN,
+                time: Date.now(),
+                seeds: GameState.getSeeds(),
+                sunCoin: GameState.getSunCoin()
+            };
+            const jsonStr = JSON.stringify(saveRaw);
+            const hashMark = simpleHash(jsonStr);
+            const packData = {
+                cipher: encrypt(jsonStr),
+                hash: hashMark
+            };
+            const fileText = JSON.stringify(packData);
+            const blob = new Blob([fileText], {type:"text/plain"});
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "SunflowerV4_加密存档.txt";
+            a.click();
+            URL.revokeObjectURL(a.href);
+            alert("加密存档导出完成，篡改文件会导入失败");
+        }
+        importBtn.onclick = function(){fileInput.click();}
+        fileInput.onchange = function(e){
+            const f = e.target.files[0];
+            if(!f) return;
+            const reader = new FileReader();
+            reader.onload = function(ev){
+                try{
+                    const fileText = ev.target.result;
+                    const pack = JSON.parse(fileText);
+                    if(!pack.cipher || !pack.hash) throw new Error("文件损坏，非V4存档");
+                    const decryptStr = decrypt(pack.cipher);
+                    if(!decryptStr) throw new Error("解密失败，密钥不匹配");
+                    const saveDataFile = JSON.parse(decryptStr);
+                    if(saveDataFile.sign !== FILE_SIGN) throw new Error("存档版本不兼容");
+                    const checkJson = JSON.stringify({
+                        sign: saveDataFile.sign,
+                        time: saveDataFile.time,
+                        seeds: saveDataFile.seeds,
+                        sunCoin: saveDataFile.sunCoin
+                    });
+                    if(simpleHash(checkJson) !== pack.hash) throw new Error("存档被篡改，禁止导入");
+                    GameState.setAllResource(saveDataFile.seeds, saveDataFile.sunCoin);
+                    alert("存档导入成功，资源已更新");
+                }catch(err){
+                    alert("导入失败："+err.message);
+                }
+                fileInput.value = "";
+            }
+            reader.readAsText(f);
+        }
+        // 全局多层安全防护（防复制、防嵌套、防调试篡改）
         document.addEventListener("contextmenu", e=>e.preventDefault());
         if(window.self !== window.top) window.top.location.href = window.self.location.href;
+        window.addEventListener('keydown',e=>{
+            if(e.key === "F12" || (e.ctrlKey && e.shiftKey && e.key === "I")) e.preventDefault();
+        })
+        // 页面初始化加载存档
+        refreshSaveBtnStyle();
+        refreshModeBtn();
+        updateAllUI();
     </script>
 </body>
+
 </html>
